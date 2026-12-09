@@ -110,7 +110,7 @@ FormInstancePermissionCheckerHelper formInstancePermissionCheckerHelper = ddmFor
 													errorMessage = "this-form-was-created-using-a-deleted-object-as-storage-type";
 												}
 												else {
-													errorMessage = LanguageUtil.format(request, "this-form-was-created-using-an-inactive-object-as-storage-type.-activate-x-object-to-make-it-available-for-editing", ddmFormAdminDisplayContext.getObjectDefinitionLabel(formInstance, locale));
+													errorMessage = LanguageUtil.format(request, "this-form-was-created-using-an-inactive-object-as-storage-type.-activate-x-object-to-make-it-available-for-editing", HtmlUtil.escape(ddmFormAdminDisplayContext.getObjectDefinitionLabel(formInstance, locale)));
 												}
 											}
 											else if (!hasValidStorageType) {
