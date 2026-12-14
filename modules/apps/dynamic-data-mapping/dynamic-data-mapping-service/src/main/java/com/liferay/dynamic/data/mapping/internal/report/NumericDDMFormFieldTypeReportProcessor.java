@@ -64,18 +64,20 @@ public class NumericDDMFormFieldTypeReportProcessor
 			summaryJSONObject = jsonFactory.createJSONObject();
 		}
 
-		BigDecimal sumBigDecimal = new BigDecimal(
-			summaryJSONObject.getString("sum", "0"));
+		BigDecimal sumBigDecimal =
+			NumericDDMFormFieldTypeReportUtil.getBigDecimal(
+				summaryJSONObject.getString("sum"));
+
+		if (sumBigDecimal == null) {
+			sumBigDecimal = BigDecimal.ZERO;
+		}
 
 		if (ddmFormInstanceReportEvent.equals(
 				DDMFormInstanceReportConstants.EVENT_ADD_RECORD_VERSION)) {
 
-			BigDecimal maxValueBigDecimal = null;
-
-			if (summaryJSONObject.has("max")) {
-				maxValueBigDecimal = new BigDecimal(
+			BigDecimal maxValueBigDecimal =
+				NumericDDMFormFieldTypeReportUtil.getBigDecimal(
 					summaryJSONObject.getString("max"));
-			}
 
 			if ((maxValueBigDecimal == null) ||
 				(valueBigDecimal.compareTo(maxValueBigDecimal) == 1)) {
@@ -91,12 +93,9 @@ public class NumericDDMFormFieldTypeReportProcessor
 					"maxCount", summaryJSONObject.getInt("maxCount") + 1);
 			}
 
-			BigDecimal minValueBigDecimal = null;
-
-			if (summaryJSONObject.has("min")) {
-				minValueBigDecimal = new BigDecimal(
+			BigDecimal minValueBigDecimal =
+				NumericDDMFormFieldTypeReportUtil.getBigDecimal(
 					summaryJSONObject.getString("min"));
-			}
 
 			if ((minValueBigDecimal == null) ||
 				(valueBigDecimal.compareTo(minValueBigDecimal) == -1)) {
@@ -217,14 +216,12 @@ public class NumericDDMFormFieldTypeReportProcessor
 	private void _decrementCount(
 		String key, JSONObject summaryJSONObject, BigDecimal valueBigDecimal) {
 
-		if (!summaryJSONObject.has(key)) {
-			return;
-		}
-
-		BigDecimal bigDecimal = new BigDecimal(
+		BigDecimal bigDecimal = NumericDDMFormFieldTypeReportUtil.getBigDecimal(
 			summaryJSONObject.getString(key));
 
-		if (valueBigDecimal.compareTo(bigDecimal) != 0) {
+		if ((bigDecimal == null) ||
+			(valueBigDecimal.compareTo(bigDecimal) != 0)) {
+
 			return;
 		}
 
@@ -238,15 +235,12 @@ public class NumericDDMFormFieldTypeReportProcessor
 	private boolean _isLastValue(
 		String key, JSONObject summaryJSONObject, BigDecimal valueBigDecimal) {
 
-		if (!summaryJSONObject.has(key)) {
-			return true;
-		}
-
-		BigDecimal bigDecimal = new BigDecimal(
+		BigDecimal bigDecimal = NumericDDMFormFieldTypeReportUtil.getBigDecimal(
 			summaryJSONObject.getString(key));
 
-		if ((valueBigDecimal.compareTo(bigDecimal) == 0) &&
-			(summaryJSONObject.getInt(key + "Count") <= 1)) {
+		if ((bigDecimal == null) ||
+			((valueBigDecimal.compareTo(bigDecimal) == 0) &&
+			 (summaryJSONObject.getInt(key + "Count") <= 1))) {
 
 			return true;
 		}

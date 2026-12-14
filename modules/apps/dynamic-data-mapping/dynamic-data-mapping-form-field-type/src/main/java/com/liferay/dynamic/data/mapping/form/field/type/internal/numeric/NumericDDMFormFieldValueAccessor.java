@@ -15,7 +15,6 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 
 import java.math.BigDecimal;
 
-import java.text.DecimalFormat;
 import java.text.ParseException;
 
 import java.util.Locale;
@@ -60,10 +59,8 @@ public class NumericDDMFormFieldValueAccessor
 
 	private BigDecimal _getParsedValue(Locale locale, String value) {
 		try {
-			DecimalFormat decimalFormat =
-				NumericDDMFormFieldUtil.getDecimalFormat(locale);
-
-			return (BigDecimal)decimalFormat.parse(value);
+			return NumericDDMFormFieldUtil.getParsedValueBigDecimal(
+				locale, value);
 		}
 		catch (ParseException parseException) {
 			if (_log.isDebugEnabled()) {

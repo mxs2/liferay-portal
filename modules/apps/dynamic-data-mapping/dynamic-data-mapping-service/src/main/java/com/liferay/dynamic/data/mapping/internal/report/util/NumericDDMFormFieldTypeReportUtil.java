@@ -17,6 +17,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -36,6 +37,16 @@ import java.util.Map;
  * @author Akhash Ramprakash
  */
 public class NumericDDMFormFieldTypeReportUtil {
+
+	public static BigDecimal getBigDecimal(String value) {
+		BigDecimal bigDecimal = (BigDecimal)GetterUtil.getNumber(value, null);
+
+		if ((bigDecimal == null) || _isOutOfBounds(bigDecimal)) {
+			return null;
+		}
+
+		return bigDecimal;
+	}
 
 	public static List<DDMFormValues> getLatestApprovedDDMFormValuesList(
 		List<DDMFormInstanceRecord> ddmFormInstanceRecords) {
@@ -88,8 +99,14 @@ public class NumericDDMFormFieldTypeReportUtil {
 
 			decimalFormat.setParseBigDecimal(true);
 
-			return new BigDecimal(
+			BigDecimal bigDecimal = new BigDecimal(
 				String.valueOf(decimalFormat.parse(valueString)));
+
+			if (_isOutOfBounds(bigDecimal)) {
+				return null;
+			}
+
+			return bigDecimal;
 		}
 		catch (Exception exception) {
 			if (_log.isWarnEnabled()) {
@@ -153,6 +170,14 @@ public class NumericDDMFormFieldTypeReportUtil {
 
 				return getValueBigDecimal(ddmFormFieldValues.get(0));
 			});
+	}
+
+	private static boolean _isOutOfBounds(BigDecimal bigDecimal) {
+		if ((bigDecimal.scale() < 0) || (bigDecimal.scale() > 16)) {
+			return true;
+		}
+
+		return false;
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

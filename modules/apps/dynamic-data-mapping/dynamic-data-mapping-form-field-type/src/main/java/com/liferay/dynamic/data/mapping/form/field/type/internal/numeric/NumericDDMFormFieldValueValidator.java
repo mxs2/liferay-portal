@@ -15,7 +15,6 @@ import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.util.Validator;
 
-import java.text.DecimalFormat;
 import java.text.ParseException;
 
 import java.util.Locale;
@@ -52,10 +51,8 @@ public class NumericDDMFormFieldValueValidator
 
 	private boolean _isNumber(String valueString, Locale locale) {
 		try {
-			DecimalFormat decimalFormat =
-				NumericDDMFormFieldUtil.getDecimalFormat(locale);
-
-			decimalFormat.parse(valueString);
+			NumericDDMFormFieldUtil.getParsedValueBigDecimal(
+				locale, valueString);
 		}
 		catch (ParseException parseException) {
 			if (_log.isDebugEnabled()) {

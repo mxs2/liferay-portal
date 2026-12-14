@@ -9,8 +9,11 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 
+import java.math.BigDecimal;
+
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.text.ParseException;
 
 import java.util.Locale;
 
@@ -52,6 +55,37 @@ public class NumericDDMFormFieldUtil {
 		return StringUtil.replace(
 			value, value.charAt(NumberUtil.getDecimalSeparatorIndex(value)),
 			decimalFormatSymbols.getDecimalSeparator());
+	}
+
+	public static BigDecimal getParsedValueBigDecimal(
+			Locale locale, String value)
+		throws ParseException {
+
+		if (value.length() > 64) {
+			throw new ParseException(value, 64);
+		}
+
+		DecimalFormat decimalFormat = getDecimalFormat(locale);
+
+		DecimalFormatSymbols decimalFormatSymbols =
+			decimalFormat.getDecimalFormatSymbols();
+
+		String upperCaseValue = StringUtil.toUpperCase(value);
+
+		int index = upperCaseValue.indexOf(
+			decimalFormatSymbols.getExponentSeparator());
+
+		if (index != -1) {
+			throw new ParseException(value, index);
+		}
+
+		BigDecimal bigDecimal = (BigDecimal)decimalFormat.parse(value);
+
+		if ((bigDecimal.precision() > 30) || (bigDecimal.scale() > 16)) {
+			throw new ParseException(value, 0);
+		}
+
+		return bigDecimal;
 	}
 
 }
