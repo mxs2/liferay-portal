@@ -61,6 +61,15 @@ public class NumericDDMFormFieldValueAccessorTest {
 			new BigDecimal(2.5),
 			_numericDDMFormFieldValueAccessor.getValueForEvaluation(
 				ddmFormFieldValue, LocaleUtil.US));
+
+		ddmFormFieldValue = DDMFormValuesTestUtil.createDDMFormFieldValue(
+			"Numeric",
+			DDMFormValuesTestUtil.createLocalizedValue(
+				"1E-4000000", LocaleUtil.US));
+
+		Assert.assertNull(
+			_numericDDMFormFieldValueAccessor.getValueForEvaluation(
+				ddmFormFieldValue, LocaleUtil.US));
 	}
 
 	private final NumericDDMFormFieldValueAccessor

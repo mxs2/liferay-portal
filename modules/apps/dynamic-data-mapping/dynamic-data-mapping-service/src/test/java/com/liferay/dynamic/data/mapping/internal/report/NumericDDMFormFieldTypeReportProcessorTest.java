@@ -401,6 +401,30 @@ public class NumericDDMFormFieldTypeReportProcessorTest {
 		Assert.assertEquals("3", summaryJSONObject.getString("max"));
 		Assert.assertEquals("1", summaryJSONObject.getString("min"));
 		Assert.assertEquals("4", summaryJSONObject.getString("sum"));
+
+		processedFieldJSONObject =
+			_numericDDMFormFieldTypeReportProcessor.process(
+				_mockDDMFormFieldValue(LocaleUtil.US, "field1", "3"),
+				JSONUtil.put(
+					"summary",
+					JSONUtil.put(
+						"max", "1E999999"
+					).put(
+						"min", "-1E999999"
+					).put(
+						"sum", "1E-999999"
+					)
+				).put(
+					"totalEntries", 1
+				),
+				formInstanceRecordId,
+				DDMFormInstanceReportConstants.EVENT_ADD_RECORD_VERSION);
+
+		summaryJSONObject = processedFieldJSONObject.getJSONObject("summary");
+
+		Assert.assertEquals("3", summaryJSONObject.getString("max"));
+		Assert.assertEquals("3", summaryJSONObject.getString("min"));
+		Assert.assertEquals("3", summaryJSONObject.getString("sum"));
 	}
 
 	@Test

@@ -11,6 +11,7 @@ import com.liferay.dynamic.data.mapping.model.LocalizedValue;
 import com.liferay.dynamic.data.mapping.storage.DDMFormFieldValue;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormValuesTestUtil;
+import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
@@ -37,21 +38,14 @@ public class NumericDDMFormFieldValueValidatorTest {
 			new NumericDDMFormFieldValueValidator();
 	}
 
-	@Test(expected = DDMFormFieldValueValidationException.class)
+	@Test
 	public void testValidationWithInvalidNumber() throws Exception {
-		DDMFormField ddmFormField = DDMFormTestUtil.createDDMFormField(
-			"integer", "integer", "numeric", "integer", true, false, false);
-
-		LocalizedValue localizedValue = new LocalizedValue(LocaleUtil.US);
-
-		localizedValue.addString(LocaleUtil.US, "invalid number");
-
-		DDMFormFieldValue ddmFormFieldValue =
-			DDMFormValuesTestUtil.createDDMFormFieldValue(
-				"integer", localizedValue);
-
-		_numericDDMFormFieldValueValidator.validate(
-			ddmFormField, ddmFormFieldValue.getValue());
+		_assertFailure("0".repeat(64) + "1");
+		_assertFailure("0." + "1".repeat(17));
+		_assertFailure("1".repeat(31));
+		_assertFailure("1E-4000000");
+		_assertFailure("1e-4000000");
+		_assertFailure("invalid number");
 	}
 
 	@Test
@@ -94,19 +88,9 @@ public class NumericDDMFormFieldValueValidatorTest {
 
 	@Test
 	public void testValidationWithValidDouble() throws Exception {
-		DDMFormField ddmFormField = DDMFormTestUtil.createDDMFormField(
-			"double", "double", "numeric", "double", true, false, false);
-
-		LocalizedValue localizedValue = new LocalizedValue(LocaleUtil.US);
-
-		localizedValue.addString(LocaleUtil.US, "2");
-
-		DDMFormFieldValue ddmFormFieldValue =
-			DDMFormValuesTestUtil.createDDMFormFieldValue(
-				"double", localizedValue);
-
-		_numericDDMFormFieldValueValidator.validate(
-			ddmFormField, ddmFormFieldValue.getValue());
+		_validate("1".repeat(14) + "." + "1".repeat(16));
+		_validate("1".repeat(30));
+		_validate("2");
 	}
 
 	@Test
@@ -122,6 +106,29 @@ public class NumericDDMFormFieldValueValidatorTest {
 		DDMFormFieldValue ddmFormFieldValue =
 			DDMFormValuesTestUtil.createDDMFormFieldValue(
 				"integer", localizedValue);
+
+		_numericDDMFormFieldValueValidator.validate(
+			ddmFormField, ddmFormFieldValue.getValue());
+	}
+
+	private void _assertFailure(String valueString) {
+		AssertUtils.assertFailure(
+			DDMFormFieldValueValidationException.class,
+			"\"" + valueString + "\" is not a double",
+			() -> _validate(valueString));
+	}
+
+	private void _validate(String valueString) throws Exception {
+		DDMFormField ddmFormField = DDMFormTestUtil.createDDMFormField(
+			"double", "double", "numeric", "double", true, false, false);
+
+		LocalizedValue localizedValue = new LocalizedValue(LocaleUtil.US);
+
+		localizedValue.addString(LocaleUtil.US, valueString);
+
+		DDMFormFieldValue ddmFormFieldValue =
+			DDMFormValuesTestUtil.createDDMFormFieldValue(
+				"double", localizedValue);
 
 		_numericDDMFormFieldValueValidator.validate(
 			ddmFormField, ddmFormFieldValue.getValue());

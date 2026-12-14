@@ -8,6 +8,7 @@ package com.liferay.dynamic.data.mapping.internal.report.util;
 import com.liferay.dynamic.data.mapping.model.LocalizedValue;
 import com.liferay.dynamic.data.mapping.model.Value;
 import com.liferay.dynamic.data.mapping.storage.DDMFormFieldValue;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
@@ -33,6 +34,21 @@ public class NumericDDMFormFieldTypeReportUtilTest {
 		LiferayUnitTestRule.INSTANCE;
 
 	@Test
+	public void testGetBigDecimal() {
+		Assert.assertEquals(
+			new BigDecimal("12.5"),
+			NumericDDMFormFieldTypeReportUtil.getBigDecimal("12.5"));
+		Assert.assertNull(NumericDDMFormFieldTypeReportUtil.getBigDecimal(""));
+		Assert.assertNull(
+			NumericDDMFormFieldTypeReportUtil.getBigDecimal("1E-999999"));
+		Assert.assertNull(
+			NumericDDMFormFieldTypeReportUtil.getBigDecimal("1E999999"));
+		Assert.assertNull(
+			NumericDDMFormFieldTypeReportUtil.getBigDecimal(
+				RandomTestUtil.randomString()));
+	}
+
+	@Test
 	public void testGetValueBigDecimal() {
 		Assert.assertEquals(
 			new BigDecimal("3.5"),
@@ -42,6 +58,15 @@ public class NumericDDMFormFieldTypeReportUtilTest {
 			new BigDecimal("4.5"),
 			NumericDDMFormFieldTypeReportUtil.getValueBigDecimal(
 				_mockDDMFormFieldValue(LocaleUtil.US, "4.5")));
+		Assert.assertNull(
+			NumericDDMFormFieldTypeReportUtil.getValueBigDecimal(
+				_mockDDMFormFieldValue(LocaleUtil.US, "0.12345678901234567")));
+		Assert.assertNull(
+			NumericDDMFormFieldTypeReportUtil.getValueBigDecimal(
+				_mockDDMFormFieldValue(LocaleUtil.US, "1E-999999")));
+		Assert.assertNull(
+			NumericDDMFormFieldTypeReportUtil.getValueBigDecimal(
+				_mockDDMFormFieldValue(LocaleUtil.US, "1E999999")));
 	}
 
 	private DDMFormFieldValue _mockDDMFormFieldValue(
