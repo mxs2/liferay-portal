@@ -5,6 +5,7 @@
 
 package com.liferay.headless.form.internal.resource.v1_0;
 
+import com.liferay.captcha.util.CaptchaUtil;
 import com.liferay.document.library.helper.DLURLHelper;
 import com.liferay.document.library.kernel.service.DLAppService;
 import com.liferay.dynamic.data.mapping.exception.FormInstanceExpiredException;
@@ -122,6 +123,8 @@ public class FormRecordResourceImpl extends BaseFormRecordResourceImpl {
 
 		_validateExpirationStatus(ddmFormInstance);
 
+		_validateCaptcha(ddmFormInstance, formRecord.getDraft());
+
 		DDMFormValues ddmFormValues = DDMFormValuesUtil.createDDMFormValues(
 			ddmFormInstance, formRecord.getFormFieldValues(),
 			contextAcceptLanguage.getPreferredLocale());
@@ -149,6 +152,8 @@ public class FormRecordResourceImpl extends BaseFormRecordResourceImpl {
 			ddmFormInstanceRecord.getFormInstance();
 
 		_validateExpirationStatus(ddmFormInstance);
+
+		_validateCaptcha(ddmFormInstance, formRecord.getDraft());
 
 		DDMFormValues ddmFormValues = DDMFormValuesUtil.createDDMFormValues(
 			ddmFormInstance, formRecord.getFormFieldValues(),
@@ -257,6 +262,22 @@ public class FormRecordResourceImpl extends BaseFormRecordResourceImpl {
 		}
 
 		ddmFormFieldValue.setValue(value);
+	}
+
+	private void _validateCaptcha(
+			DDMFormInstance ddmFormInstance, boolean draft)
+		throws Exception {
+
+		if (draft) {
+			return;
+		}
+
+		DDMFormInstanceSettings ddmFormInstanceSettings =
+			ddmFormInstance.getSettingsModel();
+
+		if (ddmFormInstanceSettings.requireCaptcha()) {
+			CaptchaUtil.check(contextHttpServletRequest);
+		}
 	}
 
 	private void _validateExpirationStatus(DDMFormInstance ddmFormInstance)
