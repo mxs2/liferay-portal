@@ -5,10 +5,15 @@
 
 package com.liferay.portal.workflow.kaleo.forms.test.util;
 
+import com.liferay.dynamic.data.lists.constants.DDLRecordConstants;
+import com.liferay.dynamic.data.lists.model.DDLRecord;
+import com.liferay.dynamic.data.lists.model.DDLRecordSet;
+import com.liferay.dynamic.data.lists.service.DDLRecordLocalServiceUtil;
 import com.liferay.dynamic.data.mapping.constants.DDMTemplateConstants;
 import com.liferay.dynamic.data.mapping.model.DDMStructure;
 import com.liferay.dynamic.data.mapping.model.DDMTemplate;
 import com.liferay.dynamic.data.mapping.service.DDMTemplateLocalServiceUtil;
+import com.liferay.dynamic.data.mapping.test.util.DDMFormValuesTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMStructureTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMTemplateTestUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -25,6 +30,23 @@ import com.liferay.portal.workflow.kaleo.forms.service.KaleoProcessLocalServiceU
  * @author Inácio Nery
  */
 public class KaleoProcessTestUtil {
+
+	public static DDLRecord addDDLRecord(KaleoProcess kaleoProcess)
+		throws Exception {
+
+		DDLRecordSet ddlRecordSet = kaleoProcess.getDDLRecordSet();
+
+		DDMStructure ddmStructure = ddlRecordSet.getDDMStructure();
+
+		return DDLRecordLocalServiceUtil.addRecord(
+			TestPropsValues.getUserId(), kaleoProcess.getGroupId(),
+			kaleoProcess.getDDLRecordSetId(),
+			DDLRecordConstants.DISPLAY_INDEX_DEFAULT,
+			DDMFormValuesTestUtil.createDDMFormValues(
+				ddmStructure.getDDMForm()),
+			ServiceContextTestUtil.getServiceContext(
+				kaleoProcess.getGroupId()));
+	}
 
 	public static KaleoProcess addKaleoProcess(String className)
 		throws Exception {
