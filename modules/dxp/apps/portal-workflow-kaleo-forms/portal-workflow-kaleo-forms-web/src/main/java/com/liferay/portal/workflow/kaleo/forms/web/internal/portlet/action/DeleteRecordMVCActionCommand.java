@@ -5,6 +5,7 @@
 
 package com.liferay.portal.workflow.kaleo.forms.web.internal.portlet.action;
 
+import com.liferay.dynamic.data.lists.exception.NoSuchRecordException;
 import com.liferay.dynamic.data.lists.model.DDLRecord;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.exception.SystemException;
@@ -72,6 +73,9 @@ public class DeleteRecordMVCActionCommand
 
 		checkKaleoProcessPermission(serviceContext, ActionKeys.DELETE);
 
+		final KaleoProcess kaleoProcess = kaleoProcessService.getKaleoProcess(
+			ParamUtil.getLong(actionRequest, "kaleoProcessId"));
+
 		final ThemeDisplay themeDisplay =
 			(ThemeDisplay)actionRequest.getAttribute(WebKeys.THEME_DISPLAY);
 
@@ -83,7 +87,18 @@ public class DeleteRecordMVCActionCommand
 
 					@Override
 					public Void call() throws Exception {
-						ddlRecordLocalService.deleteRecord(ddlRecordId);
+						DDLRecord ddlRecord =
+							ddlRecordLocalService.getDDLRecord(ddlRecordId);
+
+						if (ddlRecord.getRecordSetId() !=
+								kaleoProcess.getDDLRecordSetId()) {
+
+							throw new NoSuchRecordException(
+								"No DDLRecord exists with the primary key " +
+									ddlRecordId);
+						}
+
+						ddlRecordLocalService.deleteRecord(ddlRecord);
 
 						_workflowInstanceLinkLocalService.
 							deleteWorkflowInstanceLinks(

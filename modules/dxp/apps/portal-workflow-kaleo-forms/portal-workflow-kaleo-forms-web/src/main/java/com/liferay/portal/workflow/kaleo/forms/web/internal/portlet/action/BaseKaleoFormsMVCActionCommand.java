@@ -7,6 +7,7 @@ package com.liferay.portal.workflow.kaleo.forms.web.internal.portlet.action;
 
 import com.liferay.asset.kernel.service.AssetEntryLocalService;
 import com.liferay.dynamic.data.lists.constants.DDLRecordConstants;
+import com.liferay.dynamic.data.lists.exception.NoSuchRecordException;
 import com.liferay.dynamic.data.lists.exception.RecordSetDDMStructureIdException;
 import com.liferay.dynamic.data.lists.exception.RecordSetNameException;
 import com.liferay.dynamic.data.lists.model.DDLRecord;
@@ -130,6 +131,13 @@ public abstract class BaseKaleoFormsMVCActionCommand
 
 		DDLRecord ddlRecord = ddlRecordLocalService.fetchDDLRecord(ddlRecordId);
 
+		if ((ddlRecord != null) &&
+			(ddlRecord.getRecordSetId() != kaleoProcess.getDDLRecordSetId())) {
+
+			throw new NoSuchRecordException(
+				"No DDLRecord exists with the primary key " + ddlRecordId);
+		}
+
 		DDLRecordSet ddlRecordSet = kaleoProcess.getDDLRecordSet();
 
 		DDMFormValues ddmFormValues = ddm.getDDMFormValues(
@@ -137,13 +145,11 @@ public abstract class BaseKaleoFormsMVCActionCommand
 			StringPool.BLANK, serviceContext);
 
 		if (ddlRecord == null) {
-			long ddlRecordSetId = ParamUtil.getLong(
-				httpServletRequest, "ddlRecordSetId");
-
 			ddlRecord = ddlRecordLocalService.addRecord(
 				serviceContext.getUserId(), serviceContext.getScopeGroupId(),
-				ddlRecordSetId, DDLRecordConstants.DISPLAY_INDEX_DEFAULT,
-				ddmFormValues, serviceContext);
+				kaleoProcess.getDDLRecordSetId(),
+				DDLRecordConstants.DISPLAY_INDEX_DEFAULT, ddmFormValues,
+				serviceContext);
 		}
 		else {
 			boolean majorVersion = ParamUtil.getBoolean(
