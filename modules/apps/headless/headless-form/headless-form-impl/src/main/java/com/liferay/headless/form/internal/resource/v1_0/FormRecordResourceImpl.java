@@ -7,11 +7,14 @@ package com.liferay.headless.form.internal.resource.v1_0;
 
 import com.liferay.document.library.helper.DLURLHelper;
 import com.liferay.document.library.kernel.service.DLAppService;
+import com.liferay.dynamic.data.mapping.exception.FormInstanceExpiredException;
+import com.liferay.dynamic.data.mapping.form.validation.util.DateParameterUtil;
 import com.liferay.dynamic.data.mapping.model.DDMForm;
 import com.liferay.dynamic.data.mapping.model.DDMFormField;
 import com.liferay.dynamic.data.mapping.model.DDMFormInstance;
 import com.liferay.dynamic.data.mapping.model.DDMFormInstanceRecord;
 import com.liferay.dynamic.data.mapping.model.DDMFormInstanceRecordVersion;
+import com.liferay.dynamic.data.mapping.model.DDMFormInstanceSettings;
 import com.liferay.dynamic.data.mapping.model.LocalizedValue;
 import com.liferay.dynamic.data.mapping.model.UnlocalizedValue;
 import com.liferay.dynamic.data.mapping.model.Value;
@@ -40,7 +43,10 @@ import com.liferay.portal.vulcan.pagination.Pagination;
 
 import jakarta.ws.rs.BadRequestException;
 
+import java.time.LocalDate;
+
 import java.util.Objects;
+import java.util.TimeZone;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -114,6 +120,8 @@ public class FormRecordResourceImpl extends BaseFormRecordResourceImpl {
 		DDMFormInstance ddmFormInstance =
 			_ddmFormInstanceService.getFormInstance(formId);
 
+		_validateExpirationStatus(ddmFormInstance);
+
 		DDMFormValues ddmFormValues = DDMFormValuesUtil.createDDMFormValues(
 			ddmFormInstance, formRecord.getFormFieldValues(),
 			contextAcceptLanguage.getPreferredLocale());
@@ -139,6 +147,8 @@ public class FormRecordResourceImpl extends BaseFormRecordResourceImpl {
 
 		DDMFormInstance ddmFormInstance =
 			ddmFormInstanceRecord.getFormInstance();
+
+		_validateExpirationStatus(ddmFormInstance);
 
 		DDMFormValues ddmFormValues = DDMFormValuesUtil.createDDMFormValues(
 			ddmFormInstance, formRecord.getFormFieldValues(),
@@ -247,6 +257,28 @@ public class FormRecordResourceImpl extends BaseFormRecordResourceImpl {
 		}
 
 		ddmFormFieldValue.setValue(value);
+	}
+
+	private void _validateExpirationStatus(DDMFormInstance ddmFormInstance)
+		throws Exception {
+
+		DDMFormInstanceSettings ddmFormInstanceSettings =
+			ddmFormInstance.getSettingsModel();
+
+		if (ddmFormInstanceSettings.neverExpire()) {
+			return;
+		}
+
+		LocalDate localDate = DateParameterUtil.getLocalDate(
+			ddmFormInstanceSettings.expirationDate());
+
+		TimeZone timeZone = contextUser.getTimeZone();
+
+		if (!localDate.isAfter(LocalDate.now(timeZone.toZoneId()))) {
+			throw new FormInstanceExpiredException(
+				"Form instance " + ddmFormInstance.getFormInstanceId() +
+					" is expired");
+		}
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
