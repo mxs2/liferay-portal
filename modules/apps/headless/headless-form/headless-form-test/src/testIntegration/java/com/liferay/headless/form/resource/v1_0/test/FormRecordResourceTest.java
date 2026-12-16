@@ -208,7 +208,7 @@ public class FormRecordResourceTest extends BaseFormRecordResourceTestCase {
 					LocaleUtil.SPAIN, RandomTestUtil.randomString()),
 				Collections.singletonMap(
 					LocaleUtil.SPAIN, RandomTestUtil.randomString()),
-				DDMFormInstanceTestUtil.createSettingsDDMFormValues(),
+				DDMFormInstanceTestUtil.createSettingsDDMFormValues(false),
 				ServiceContextTestUtil.getServiceContext(
 					testGroup.getGroupId()));
 
