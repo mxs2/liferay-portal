@@ -6,6 +6,7 @@
 package com.liferay.headless.form.resource.v1_0.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.captcha.configuration.CaptchaConfiguration;
 import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLAppLocalServiceUtil;
 import com.liferay.dynamic.data.mapping.io.DDMFormValuesSerializer;
@@ -29,6 +30,7 @@ import com.liferay.headless.form.client.dto.v1_0.FormFieldValue;
 import com.liferay.headless.form.client.dto.v1_0.FormRecord;
 import com.liferay.headless.form.client.problem.Problem;
 import com.liferay.headless.form.client.resource.v1_0.FormRecordResource;
+import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.repository.model.FileEntry;
@@ -40,9 +42,11 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PropsValues;
+import com.liferay.portal.props.test.util.PropsTemporarySwapper;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
@@ -344,26 +348,40 @@ public class FormRecordResourceTest extends BaseFormRecordResourceTestCase {
 	}
 
 	private void _testPostFormFormRecordWithRequireCaptcha() throws Exception {
-		FormRecord formRecord1 = randomFormRecord();
+		try (CompanyConfigurationTemporarySwapper
+				companyConfigurationTemporarySwapper =
+					new CompanyConfigurationTemporarySwapper(
+						TestPropsValues.getCompanyId(),
+						CaptchaConfiguration.class.getName(),
+						HashMapDictionaryBuilder.<String, Object>put(
+							"maxChallenges", "1"
+						).build());
+			PropsTemporarySwapper propsTemporarySwapper =
+				new PropsTemporarySwapper(
+					"captcha.enforce.disabled", Boolean.FALSE.toString())) {
 
-		formRecord1.setDraft(false);
+			FormRecord formRecord1 = randomFormRecord();
 
-		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
-				"com.liferay.captcha.simplecaptcha.SimpleCaptchaImpl",
-				LoggerTestUtil.ERROR)) {
+			formRecord1.setDraft(false);
 
-			AssertUtils.assertFailure(
-				Problem.ProblemException.class, "The captcha value is invalid.",
-				() -> formRecordResource.postFormFormRecord(
-					_ddmFormInstance.getFormInstanceId(), formRecord1));
+			try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+					"com.liferay.captcha.simplecaptcha.SimpleCaptchaImpl",
+					LoggerTestUtil.ERROR)) {
+
+				AssertUtils.assertFailure(
+					Problem.ProblemException.class,
+					"The captcha value is invalid.",
+					() -> formRecordResource.postFormFormRecord(
+						_ddmFormInstance.getFormInstanceId(), formRecord1));
+			}
+
+			formRecord1.setDraft(true);
+
+			FormRecord formRecord2 = formRecordResource.postFormFormRecord(
+				_ddmFormInstance.getFormInstanceId(), formRecord1);
+
+			Assert.assertTrue(formRecord2.getDraft());
 		}
-
-		formRecord1.setDraft(true);
-
-		FormRecord formRecord2 = formRecordResource.postFormFormRecord(
-			_ddmFormInstance.getFormInstanceId(), formRecord1);
-
-		Assert.assertTrue(formRecord2.getDraft());
 	}
 
 	private void _testPutFormRecordWithExpiredFormInstance() throws Exception {
