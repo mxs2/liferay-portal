@@ -6,8 +6,12 @@
 package com.liferay.headless.form.resource.v1_0.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.captcha.configuration.CaptchaConfiguration;
 import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLAppLocalServiceUtil;
+import com.liferay.dynamic.data.mapping.io.DDMFormValuesSerializer;
+import com.liferay.dynamic.data.mapping.io.DDMFormValuesSerializerSerializeRequest;
+import com.liferay.dynamic.data.mapping.io.DDMFormValuesSerializerSerializeResponse;
 import com.liferay.dynamic.data.mapping.model.DDMForm;
 import com.liferay.dynamic.data.mapping.model.DDMFormField;
 import com.liferay.dynamic.data.mapping.model.DDMFormInstance;
@@ -19,24 +23,32 @@ import com.liferay.dynamic.data.mapping.service.DDMFormInstanceRecordLocalServic
 import com.liferay.dynamic.data.mapping.storage.DDMFormValues;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormInstanceTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMFormTestUtil;
+import com.liferay.dynamic.data.mapping.test.util.DDMFormValuesTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMStructureTestUtil;
 import com.liferay.headless.form.client.dto.v1_0.FormDocument;
 import com.liferay.headless.form.client.dto.v1_0.FormFieldValue;
 import com.liferay.headless.form.client.dto.v1_0.FormRecord;
+import com.liferay.headless.form.client.problem.Problem;
 import com.liferay.headless.form.client.resource.v1_0.FormRecordResource;
+import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.service.GroupLocalService;
+import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.rule.DataGuard;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PropsValues;
+import com.liferay.portal.props.test.util.PropsTemporarySwapper;
+import com.liferay.portal.test.log.LogCapture;
+import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 
 import java.util.Collections;
@@ -71,6 +83,16 @@ public class FormRecordResourceTest extends BaseFormRecordResourceTestCase {
 		super.testPostFormFormRecord();
 
 		_testPostFormFormRecordWithNondefaultLocale();
+		_testPostFormFormRecordWithRequireCaptcha();
+		_testPostFormFormRecordWithExpiredFormInstance();
+	}
+
+	@Override
+	@Test
+	public void testPutFormRecord() throws Exception {
+		super.testPutFormRecord();
+
+		_testPutFormRecordWithExpiredFormInstance();
 	}
 
 	@Override
@@ -172,6 +194,43 @@ public class FormRecordResourceTest extends BaseFormRecordResourceTestCase {
 			_ddmFormInstance.getFormInstanceId(), formRecord);
 	}
 
+	private void _expireDDMFormInstance(DDMFormInstance ddmFormInstance)
+		throws Exception {
+
+		DDMFormValues settingsDDMFormValues =
+			ddmFormInstance.getSettingsDDMFormValues();
+
+		settingsDDMFormValues.addDDMFormFieldValue(
+			DDMFormValuesTestUtil.createUnlocalizedDDMFormFieldValue(
+				"expirationDate", "2000-01-01"));
+		settingsDDMFormValues.addDDMFormFieldValue(
+			DDMFormValuesTestUtil.createUnlocalizedDDMFormFieldValue(
+				"neverExpire", "false"));
+
+		DDMFormValuesSerializerSerializeResponse
+			ddmFormValuesSerializerSerializeResponse =
+				_ddmFormValuesSerializer.serialize(
+					DDMFormValuesSerializerSerializeRequest.Builder.newBuilder(
+						settingsDDMFormValues
+					).build());
+
+		ddmFormInstance.setSettings(
+			ddmFormValuesSerializerSerializeResponse.getContent());
+
+		_ddmFormInstanceLocalService.updateDDMFormInstance(ddmFormInstance);
+	}
+
+	private void _testPostFormFormRecordWithExpiredFormInstance()
+		throws Exception {
+
+		_expireDDMFormInstance(_ddmFormInstance);
+
+		AssertUtils.assertFailure(
+			Problem.ProblemException.class, "This form is no longer available.",
+			() -> formRecordResource.postFormFormRecord(
+				_ddmFormInstance.getFormInstanceId(), randomFormRecord()));
+	}
+
 	private void _testPostFormFormRecordWithNondefaultLocale()
 		throws Exception {
 
@@ -208,7 +267,7 @@ public class FormRecordResourceTest extends BaseFormRecordResourceTestCase {
 					LocaleUtil.SPAIN, RandomTestUtil.randomString()),
 				Collections.singletonMap(
 					LocaleUtil.SPAIN, RandomTestUtil.randomString()),
-				DDMFormInstanceTestUtil.createSettingsDDMFormValues(),
+				DDMFormInstanceTestUtil.createSettingsDDMFormValues(false),
 				ServiceContextTestUtil.getServiceContext(
 					testGroup.getGroupId()));
 
@@ -288,6 +347,54 @@ public class FormRecordResourceTest extends BaseFormRecordResourceTestCase {
 		Assert.assertEquals(LocaleUtil.SPAIN, ddmFormValues.getDefaultLocale());
 	}
 
+	private void _testPostFormFormRecordWithRequireCaptcha() throws Exception {
+		try (CompanyConfigurationTemporarySwapper
+				companyConfigurationTemporarySwapper =
+					new CompanyConfigurationTemporarySwapper(
+						TestPropsValues.getCompanyId(),
+						CaptchaConfiguration.class.getName(),
+						HashMapDictionaryBuilder.<String, Object>put(
+							"maxChallenges", "1"
+						).build());
+			PropsTemporarySwapper propsTemporarySwapper =
+				new PropsTemporarySwapper(
+					"captcha.enforce.disabled", Boolean.FALSE.toString())) {
+
+			FormRecord formRecord1 = randomFormRecord();
+
+			formRecord1.setDraft(false);
+
+			try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+					"com.liferay.captcha.simplecaptcha.SimpleCaptchaImpl",
+					LoggerTestUtil.ERROR)) {
+
+				AssertUtils.assertFailure(
+					Problem.ProblemException.class,
+					"The captcha value is invalid.",
+					() -> formRecordResource.postFormFormRecord(
+						_ddmFormInstance.getFormInstanceId(), formRecord1));
+			}
+
+			formRecord1.setDraft(true);
+
+			FormRecord formRecord2 = formRecordResource.postFormFormRecord(
+				_ddmFormInstance.getFormInstanceId(), formRecord1);
+
+			Assert.assertTrue(formRecord2.getDraft());
+		}
+	}
+
+	private void _testPutFormRecordWithExpiredFormInstance() throws Exception {
+		FormRecord formRecord = _addFormRecord(randomFormRecord());
+
+		_expireDDMFormInstance(_ddmFormInstance);
+
+		AssertUtils.assertFailure(
+			Problem.ProblemException.class, "This form is no longer available.",
+			() -> formRecordResource.putFormRecord(
+				formRecord.getId(), randomFormRecord()));
+	}
+
 	private DDMFormInstance _ddmFormInstance;
 
 	@Inject(type = DDMFormInstanceLocalService.class)
@@ -296,6 +403,9 @@ public class FormRecordResourceTest extends BaseFormRecordResourceTestCase {
 	@Inject(type = DDMFormInstanceRecordLocalService.class)
 	private DDMFormInstanceRecordLocalService
 		_ddmFormInstanceRecordLocalService;
+
+	@Inject(filter = "ddm.form.values.serializer.type=json")
+	private DDMFormValuesSerializer _ddmFormValuesSerializer;
 
 	@Inject(type = GroupLocalService.class)
 	private GroupLocalService _groupLocalService;
